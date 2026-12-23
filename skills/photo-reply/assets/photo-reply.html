@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Photo Reply · 照片回信</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;max-width:1220px;padding:0 4%;background:#f6f6f0;color:#233d38;font:14px/1.55 system-ui,"PingFang SC",sans-serif;--green:#116353;--line:#d7dfd8;--dim:#566c65;accent-color:var(--green)}
+header,section,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{padding:23px 0;border-bottom:1px solid var(--line)}
+h1{font:600 23px Georgia,serif;letter-spacing:-.7px;margin:0}
+h1 small{font:500 16px system-ui;letter-spacing:1px}
+svg{vertical-align:middle;margin:-4px 10px 0 0;rotate:-9deg;color:var(--green)}
+button,input,textarea{color:inherit;font:inherit}
+button{cursor:pointer;background:transparent;border:1px solid var(--line);border-radius:10px;padding:9px 16px;font-weight:550}
+button:hover{background:#eff5ef;border-color:#85a79c}
+button:disabled{opacity:.55;cursor:wait}
+:focus-visible{outline:3px solid #b17b3c;outline-offset:2px}
+#pick{background:#fff;border-color:#b6c9be}
+#pick:hover{background:#e6f1ea}
+main{display:grid;grid-template-columns:minmax(0,1fr) 348px;gap:32px;margin:28px 0 10px}
+article,aside{min-width:0}
+section,aside{border-radius:20px}
+section{justify-content:center;height:clamp(475px,69vh,790px);background:radial-gradient(#cfd9d1 .75px,transparent 1px) 50%/14px 14px,#e6ebe4;padding:24px}
+canvas{display:block;flex:none;touch-action:none;cursor:crosshair;max-height:100%;max-width:100%;box-shadow:0 8px 24px #163f3530}
+footer,.note,#status{color:var(--dim);font-size:13px}
+footer{margin-top:14px;flex-wrap:wrap}
+aside{align-self:start;background:#fff;padding:22px;border:1px solid #e0e5df}
+b{font-size:15px}
+#themes{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:12px 0 18px}
+#themes button{padding:9px 3px;font-size:13px}
+#themes span{display:block;margin-bottom:3px;font:600 19px/23px Georgia,serif;color:var(--green)}
+#themes [aria-pressed=true]{background:#e2f2e8;border-color:var(--green);color:var(--green)}
+#recipe,#reset,#exportRecipe{border:0;padding:2px 0;color:var(--green);font-size:13px}
+input[type=text],textarea{display:block;background:#fafbf8;border:1px solid var(--line);border-radius:9px;margin-top:8px;padding:9px 11px;width:100%;resize:vertical}
+textarea{height:98px;min-height:64px}
+[hidden]{display:none!important}
+output{font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;margin:8px 0 10px;cursor:pointer}
+#shield{font-size:13px}
+#shield input{vertical-align:middle;margin:0 7px 2px 0;width:16px;height:16px}
+#save{width:100%;margin-top:18px;background:var(--green);color:white;padding:11px}
+#save:hover{background:#094a3d}
+.note{text-align:center;margin-top:7px}
+#status{display:block;min-height:2em;text-align:center;padding-bottom:10px}
+@media(max-width:800px){
+main{grid-template-columns:1fr;gap:14px;margin:14px 0}
+section{height:43vh;height:43svh;padding:12px}
+header{padding:14px 0}
+aside{padding:16px}
+h1{font-size:19px}
+h1 small{font-size:13px}
+#pick{padding:8px 11px}
+svg{width:26px;margin-right:6px}
+footer{margin-top:8px;font-size:12px}
+input[type=text],textarea{font-size:16px}
+}
+@media(max-width:370px){svg{display:none}}
+</style>
+<header>
+<h1><svg width="34" height="32" viewBox="0 0 34 32" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="5" width="30" height="22" rx="4"/><path d="M3 8l14 10L31 8"/><circle cx="28" cy="6" r="5" fill="#ec976c" stroke="#f6f6f0"/></svg>Photo Reply <small>· 照片回信</small></h1>
+<button id="pick" title="JPEG、PNG 或 WebP">＋ 选照片</button>
+<input hidden type="file" id="photo" accept="image/jpeg,image/png,image/webp">
+</header>
+<main>
+<article>
+<section><canvas id="view" tabindex="0" aria-label="照片预览，点击或用方向键调整位置"></canvas></section>
+<footer><span id="info"></span><span id="hint"></span></footer>
+</article>
+<aside>
+<div class="row"><b>选择样式</b><button id="recipe">导入配方 ↗</button><input hidden type="file" id="json" accept=".json,application/json"></div>
+<div id="themes"></div>
+<div class="row"><b id="word"></b><button id="reset">恢复默认</button></div>
+<input id="title" type="text" maxlength="80" aria-label="标题" placeholder="标题">
+<textarea id="body" maxlength="3200" aria-labelledby="word" spellcheck="false"></textarea>
+<div class="row" style="margin-top:16px"><label for="alpha">不透明度</label><output id="value" for="alpha"></output></div>
+<input id="alpha" type="range" min="0" max="100" step="1">
+<label id="shield"><input type="checkbox" id="fade">淡化选中位置周围的代码</label>
+<button id="save">下载 PNG ↓</button>
+<div class="note">仅在本机处理 · 长边最多 3840 像素</div>
+<div class="note"><button id="exportRecipe">保存配方 JSON ↓</button></div>
+</aside>
+</main>
+<span id="status" role="status"></span>
+<script>
+'use strict';
+const el=id=>document.getElementById(id),view=el('view'),titleField=el('title'),bodyField=el('body'),alpha=el('alpha'),fade=el('fade');
+const styles=[
+ ['code','代码','{ }','','',.15],
+ ['404','未找到','404','404 Not Found','One more revision?\nNot tonight.',.96],
+ ['letter','写信','Aa','Dear you,','今天的晚霞，\n先替我寄给你。',.96],
+ ['thinking','思考','◌','Thinking…','',.95],
+ ['listening','倾听','ı‖ı‖ı','Listening…','',.95],
+ ['turn','轮到你','↑','Your turn.','',.96]
+];
+const poem=`const sky = dusk.mix(light, 0.2)
+let echoes = []
+for (const wave of tide) {
+  if (wave.isQuiet()) {
+    echoes.push(wave.tint(sky))
+  }
+  wind.move(wave, west)
+}
+
+function afterGlow(hour) {
+  const gold = hour.lastRay()
+  return horizon.paint({
+    mist: clouds.soften(),
+    light: gold,
+    water: sea.reflect(gold)
+  })
+}
+
+await evening.settle()
+const moon = night.rise()
+while (stars.visible) {
+  moon.trace(softArc)
+  await sea.breathe()
+}
+`;
+const drafts=new Map();
+let source=null,mode,d={},W,H,frame;
+const sample=document.createElement('canvas');
+sample.width=1440;sample.height=1800;
+{
+ const c=sample.getContext('2d');
+ c.scale(2,2);
+ const sky=c.createLinearGradient(0,0,0,900);
+ ['#183f51','#649090','#f8b58d','#507e80','#092f3d'].forEach((col,i)=>sky.addColorStop([0,.27,.53,.57,1][i],col));
+ c.fillStyle=sky;c.fillRect(0,0,720,900);
+ c.fillStyle='#ffe7bc';c.beginPath();c.arc(475,355,61,0,7);c.fill();
+ const ridge=(fill,path)=>{c.fillStyle=fill;c.fill(new Path2D(path))};
+ ridge('#49666b','M0 419 Q94 340 200 422 T416 453 Q555 432 720 305 V493 H0Z');
+ ridge('#31565d','M0 343 Q100 380 209 448 T480 492 H0Z');
+ ridge('#1a414b','M720 366 Q618 437 594 442 T446 501 H720Z');
+ let seed=23;
+ const rand=()=> (seed=seed*16807%2147483647)/2147483647;
+ for(let i=0;i<2200;i++){
+  const t=rand(),x=rand()*720;
+  c.fillStyle=Math.abs(x-475)<rand()*(10+t*92)?'#ffcf9590':'#efeed624';
+  c.fillRect(x,503+397*t*t,rand()*(4+40*t),.5+t)
+ }
+ ridge('#10343d','M0 655 Q60 715 139 701 T320 798 L526 900 H0Z');
+ ridge('#082830','M720 778 Q628 769 562 836 T259 900 H720Z');
+}
+const note=s=>el('status').textContent=s;
+function update(){
+ const code=mode==='code';
+ el('value').textContent=alpha.value+'%';
+ el('hint').textContent=code?(fade.checked?'点按或拖动调整淡化位置':'点按照片可局部淡化代码'):'点按或拖动调整文字位置';
+ cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>paint(view));
+}
+function choose(s,r={}){
+ const [id,,,title,body,opacity]=s;
+ mode=id;
+ d={x:r.x??.5,y:r.y??.5};
+ const code=id==='code';
+ titleField.hidden=code;
+ el('shield').hidden=!code;
+ fade.checked=code&&(r.fade??(r.x!=null&&r.y!=null));
+ el('word').textContent=code?'代码内容':'回信内容';
+ bodyField.placeholder=code?'留空使用内置伪代码。也可粘贴已脱敏的文字，仅作显示。':'正文（选填，可换行）';
+ titleField.value=r.title??title;
+ bodyField.maxLength=code?3200:500;
+ bodyField.value=r.body??body;
+ alpha.value=Math.round((r.opacity??opacity)*100);
+ [...el('themes').children].forEach((b,i)=>b.setAttribute('aria-pressed',styles[i]===s));
+ note('');update()
+}
+for(const s of styles){
+ const b=document.createElement('button'),icon=document.createElement('span');
+ icon.textContent=s[2];icon.setAttribute('aria-hidden','true');
+ b.append(icon,s[1]);b.onclick=()=>{
+  drafts.set(mode,{...d,title:titleField.value,body:bodyField.value,opacity:+alpha.value/100,fade:fade.checked});
+  choose(s,drafts.get(s[0]))
+ };el('themes').append(b)
+}
+el('reset').onclick=()=>choose(styles.find(s=>s[0]===mode));
+for(const field of [titleField,bodyField,alpha,fade])field.oninput=update;
+function move(x,y){
+ d.x=Math.min(1,Math.max(0,x));d.y=Math.min(1,Math.max(0,y));
+ if(mode==='code')fade.checked=true;
+ update()
+}
+function point(e){
+ const a=view.getBoundingClientRect();move((e.clientX-a.left)/a.width,(e.clientY-a.top)/a.height)
+}
+view.onpointerdown=e=>{view.setPointerCapture(e.pointerId);point(e)};
+view.onpointermove=e=>{if(view.hasPointerCapture(e.pointerId))point(e)};
+view.onkeydown=e=>{
+ const a={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];
+ if(a){e.preventDefault();move(d.x+a[0]/100,d.y+a[1]/100)}
+};
+function resize(){
+ const w=source?.naturalWidth||sample.width,h=source?.naturalHeight||sample.height;
+ const k=Math.min(1,3840/Math.max(w,h)),p=Math.min(1,1280/Math.max(w,h));
+ W=Math.max(1,Math.round(w*k));H=Math.max(1,Math.round(h*k));
+ view.width=Math.max(1,Math.round(w*p));view.height=Math.max(1,Math.round(h*p));
+ el('info').textContent=(source?'':'示例 · ')+W+' × '+H+' px';
+ update()
+}
+function paint(canvas){
+ const c=canvas.getContext('2d'),w=canvas.width,h=canvas.height,u=Math.max(Math.min(w,h),Math.max(w,h)/5);
+ c.clearRect(0,0,w,h);c.save();c.globalAlpha=+alpha.value/100;
+ if(mode==='code'){
+  const lines=(bodyField.value.trim()?bodyField.value:poem).split('\n').flatMap(t=>t.match(/.{1,72}/gu)||['']);
+  const f=u/62,steps=Math.max(1,Math.round(h/(f*1.49)));
+  c.font=f+'px Menlo,Consolas,monospace';
+  c.textBaseline='middle';
+  const colors=['#fff9ea','#bdfada','#fff9ea','#ffd6dd','#fff9ea'];
+  for(let i=0;i<=steps;i++){
+   let x=-f*(2+i%3);
+   for(let j=0;x<w&&j<30;j++){
+    const line=lines[(i+j*9)%lines.length];
+    c.fillStyle=colors[(i*7+j*3)%5];c.fillText(line,x,i*h/steps);
+    x+=Math.max(17*f,c.measureText(line).width+2.5*f)
+   }
+  }
+  if(fade.checked){
+   const x=w*d.x,y=h*d.y,g=c.createRadialGradient(x,y,0,x,y,u*.36);
+   g.addColorStop(0,'#000');g.addColorStop(.45,'#000e');g.addColorStop(1,'#0000');
+   c.globalAlpha=1;c.globalCompositeOperation='destination-out';c.fillStyle=g;c.fillRect(0,0,w,h)
+  }
+ }else{
+  c.save();
+  c.fillStyle=c.strokeStyle='#fffaf0';c.lineCap=c.lineJoin='round';c.lineWidth=5;
+  c.shadowColor='#0b1c2688';c.shadowBlur=u*.009;c.shadowOffsetY=u*.002;
+  const circle=(a,b,r)=>{c.beginPath();c.arc(a,b,r,0,Math.PI*2);c.stroke()};
+  const stroke=path=>c.stroke(new Path2D(path));
+  const letter=mode==='letter',rows=[],bodyFont=letter?'36px Georgia,"Songti SC",serif':'38px system-ui,sans-serif';
+  c.font=bodyFont;
+  if(bodyField.value)for(const paragraph of bodyField.value.split('\n')){
+   let line='';
+   for(const ch of paragraph){
+    if(c.measureText(line+ch).width>800){rows.push(line);line=''}
+    line+=ch
+   }
+   rows.push(line)
+  }
+  const bodyWidth=Math.max(0,...rows.map(t=>c.measureText(t).width));
+  const head=titleField.value,fs=letter?82:60;
+  const height=(letter?0:112)+(head?fs+16:0)+rows.length*50;
+  const titleFont=letter?'italic 82px Georgia,serif':'600 60px system-ui,sans-serif';
+  c.font=titleFont;
+  const width=Math.min(800,Math.max(letter?0:145,bodyWidth,c.measureText(head).width));
+  // Keep the caption and icon in frame, even if the pointer is on an edge.
+  const size=Math.min(u/1000,w*.88/(width||1),h*.88/(height||1));
+  const anchor=(pos,span,extent)=>{
+   const inset=Math.min(span/2,extent*size/2+Math.min(w,h)*.04);
+   return Math.max(inset,Math.min(span-inset,pos*span))
+  };
+  c.translate(anchor(d.x,w,width),anchor(d.y,h,height));
+  c.scale(size,size);c.translate(0,-height/2);
+  if(mode==='404'){
+   stroke('M-30 84V8H12L31 27V84ZM12 9V28H30M-11 46v3M11 46v3M-9 68Q0 58 9 68')
+  }else if(mode==='turn'){
+   circle(0,46,42);stroke('M0 68V23M-19 42L0 23L19 42')
+  }else if(mode==='thinking'){
+   for(let i=0;i<12;i++){c.save();c.translate(0,46);c.rotate(i*Math.PI/6);c.globalAlpha*=(i+1)/12;c.lineWidth=8;stroke('M0 -26V-42');c.restore()}
+  }else if(mode==='listening'){
+   [9,18,31,15,39,25,11].forEach((r,i)=>{c.lineWidth=10;c.beginPath();c.moveTo(i*21-63,46-r);c.lineTo(i*21-63,46+r);c.stroke()})
+  }
+  if(!letter)c.translate(0,112);
+  c.textAlign=letter?'left':'center';c.textBaseline='middle';
+  c.font=titleFont;
+  const start=letter?-width/2:0;
+  if(head){c.fillText(head,start,fs/2,800);c.translate(0,fs+16)}
+  c.font=bodyFont;
+  rows.forEach((t,i)=>c.fillText(t,start,i*50+25,800));c.restore()
+ }
+ c.globalCompositeOperation='destination-over';c.globalAlpha=1;c.imageSmoothingQuality='high';
+ c.drawImage(source||sample,0,0,w,h);c.restore()
+}
+function picker(button,input,read){
+ const field=el(input);
+ el(button).onclick=()=>field.click();
+ field.onchange=async()=>{
+  const f=field.files[0];field.value='';
+  if(!f)return;
+  try{await read(f)}catch{note(input==='photo'?'照片读取失败，请选择 JPEG、PNG 或 WebP。':'配方格式有误，请检查 JSON 内容。')}
+ }
+}
+picker('pick','photo',async f=>{
+ const bytes=new Uint8Array(await f.slice(0,12).arrayBuffer());
+ const head=String.fromCharCode(...bytes);
+ if(!(/^(\xff\xd8\xff|\x89PNG\r\n\x1a\n|RIFF[\s\S]{4}WEBP)/.test(head)))throw Error();
+ const pic=new Image(),url=URL.createObjectURL(f);
+ try{pic.src=url;await pic.decode();source=pic;resize();note('')}
+ finally{URL.revokeObjectURL(url)}
+});
+picker('recipe','json',async f=>{
+ if(f.size>32768)throw Error();
+ const r=JSON.parse(await f.text()),s=styles.find(t=>t[0]===r.style);
+ if(!s)throw Error();
+ for(const [k,v] of Object.entries(r)){
+  if(k==='style')continue;
+  if(k==='body'||k==='title'){
+   if(typeof v!=='string'||v.length>(k==='title'?80:s[0]==='code'?3200:500))throw Error()
+  }else if(!['x','y','opacity'].includes(k)||!Number.isFinite(v)||v<0||v>1)throw Error()
+ }
+ choose(s,r);note('配方已载入，请检查文字和位置。')
+});
+function download(blob,name){
+ const link=document.createElement('a'),url=URL.createObjectURL(blob);
+ link.href=url;link.download=name;document.body.append(link);link.click();link.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),60000)
+}
+el('exportRecipe').onclick=()=>{
+ const recipe={style:mode,opacity:+alpha.value/100,body:bodyField.value};
+ if(mode!=='code')recipe.title=titleField.value;
+ if(mode!=='code'||fade.checked){
+  recipe.x=+d.x.toFixed(5);recipe.y=+d.y.toFixed(5)
+ }
+ const file=new Blob([JSON.stringify(recipe,null,2)],{type:'application/json'});
+ download(file,'photo-reply-'+mode+'.json');
+ note('已生成配方，含当前文字和样式，不含照片。')
+};
+el('save').onclick=()=>{
+ const out=document.createElement('canvas'),btn=el('save');
+ const done=()=>{btn.disabled=false;out.width=out.height=1};
+ const fail=()=>{note('生成失败，请尝试较小的照片。');done()};
+ btn.disabled=true;note('正在生成 PNG…');
+ try{
+  out.width=W;out.height=H;paint(out);
+  out.toBlob(blob=>{
+   if(!blob)return fail();
+   download(blob,'photo-reply.png');note('PNG 已生成。');done()
+  },'image/png')
+ }catch{fail()}
+};
+choose(styles[0]);resize();
+</script>
+</html>

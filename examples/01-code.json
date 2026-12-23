@@ -1,0 +1,7 @@
+{
+  "style": "code",
+  "body": "const path = campus.walk()\nfor (const tree of path.trees) {\n  light.filter(tree.leaves)\n  shadows.follow(path)\n}\nconst bell = campus.listen()\nsteps.pause(bell)\nwind.turn(page)\nlibrary.keepQuiet()\nclouds.passOver(campus)\nlet afternoon = shade.stretch()\nconst sun = sky.lastLight()\nwhile (sun.visible) {\n  window.reflect(sun)\n  notebook.save(afternoon)\n}\nawait evening.arrive()",
+  "x": 0.5,
+  "y": 0.56,
+  "opacity": 0.13
+}

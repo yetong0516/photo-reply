@@ -1,0 +1,4 @@
+interface:
+  display_name: "Photo Reply · 照片回信"
+  short_description: "为生活照片写一句回信，叠加轻淡代码、状态图标或短句，生成适合分享的配图"
+  default_prompt: "用 $photo-reply 给我的照片做一组有个人意味的配图，保留原构图，文字简短。"
